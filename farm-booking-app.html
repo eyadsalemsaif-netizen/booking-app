@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فرزان | حجز مزارع واستراحات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#16241C;
+    --night-2:#1F3327;
+    --sand:#EFEAD9;
+    --sand-2:#E4DCC5;
+    --olive:#52633B;
+    --olive-dark:#3C4A2A;
+    --gold:#D9A441;
+    --gold-dark:#B5842E;
+    --clay:#7C3B2E;
+    --ink:#241C14;
+    --paper:#FBF8F1;
+    --line: rgba(36,28,20,0.16);
+    --display: 'Markazi Text', serif;
+    --body: 'IBM Plex Sans Arabic', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--body);
+    background:var(--sand);
+    color:var(--ink);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{min-height:100vh;}
+  button{font-family:inherit;cursor:pointer;border:none;}
+  input{font-family:inherit;}
+  h1,h2,h3{font-family:var(--display); margin:0; letter-spacing:.2px;}
+
+  /* ---------- shared ---------- */
+  .hidden{display:none !important;}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:4px 12px;border-radius:99px;font-size:13px;font-weight:600;
+  }
+  .pill.role-مستخدم{background:rgba(82,99,59,.14);color:var(--olive-dark);}
+  .pill.role-موظف{background:rgba(217,164,65,.18);color:var(--gold-dark);}
+  .pill.role-مشرف{background:rgba(124,59,46,.14);color:var(--clay);}
+  .badge{padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:600;font-family:var(--mono);}
+  .badge.pending{background:rgba(217,164,65,.2);color:var(--gold-dark);}
+  .badge.confirmed{background:rgba(82,99,59,.18);color:var(--olive-dark);}
+  .badge.rejected{background:rgba(124,59,46,.16);color:var(--clay);}
+
+  .btn{
+    padding:12px 22px;border-radius:10px;font-weight:600;font-size:15px;
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn-primary{background:var(--gold);color:var(--night);}
+  .btn-primary:hover{background:var(--gold-dark);}
+  .btn-primary:disabled{background:#cfc2a0;color:#8b826b;cursor:not-allowed;}
+  .btn-outline{background:transparent;color:var(--sand);border:1.5px solid rgba(239,234,217,.4);}
+  .btn-outline:hover{border-color:var(--sand);}
+  .btn-ghost{background:transparent;color:var(--olive-dark);}
+  .btn-ghost:hover{background:rgba(82,99,59,.1);}
+  .btn-approve{background:var(--olive);color:#fff;}
+  .btn-approve:hover{background:var(--olive-dark);}
+  .btn-reject{background:transparent;color:var(--clay);border:1.5px solid rgba(124,59,46,.35);}
+  .btn-reject:hover{background:rgba(124,59,46,.08);}
+  .btn-sm{padding:7px 14px;font-size:13px;border-radius:8px;}
+
+  .card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:16px;
+  }
+
+  /* ---------- horizon signature ---------- */
+  .horizon-wrap{position:relative;width:100%;max-width:420px;margin:0 auto 8px;}
+  .horizon-wrap svg{width:100%;display:block;}
+  .sun{transition: cx 1.1s cubic-bezier(.4,0,.2,1), cy 1.1s cubic-bezier(.4,0,.2,1), fill 1.1s ease;}
+
+  /* ---------- login / otp screens ---------- */
+  .auth-screen{
+    min-height:100vh;
+    background: radial-gradient(120% 90% at 50% -10%, var(--night-2) 0%, var(--night) 60%);
+    color:var(--sand);
+    display:flex;flex-direction:column;align-items:center;
+    padding:56px 20px 40px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:28px;}
+  .brand-mark{width:34px;height:34px;}
+  .brand-name{font-family:var(--display);font-size:26px;font-weight:700;color:var(--sand);}
+  .auth-card{
+    width:100%;max-width:420px;
+    background:rgba(251,248,241,.03);
+    border:1px solid rgba(239,234,217,.14);
+    border-radius:20px;
+    padding:30px 26px;
+    margin-top:18px;
+    backdrop-filter: blur(6px);
+  }
+  .auth-title{font-size:30px;color:var(--sand);margin-bottom:6px;}
+  .auth-sub{font-size:14.5px;color:rgba(239,234,217,.65);margin-bottom:26px;line-height:1.7;}
+  .field-label{font-size:13px;color:rgba(239,234,217,.7);margin-bottom:8px;display:block;font-weight:600;}
+  .phone-row{display:flex;gap:8px;margin-bottom:6px;}
+  .phone-prefix{
+    background:rgba(239,234,217,.08);border:1px solid rgba(239,234,217,.2);
+    border-radius:10px;padding:0 14px;display:flex;align-items:center;
+    font-family:var(--mono);font-size:15px;color:var(--sand);white-space:nowrap;
+  }
+  .phone-row input{
+    flex:1;min-width:0;background:rgba(239,234,217,.06);border:1px solid rgba(239,234,217,.2);
+    border-radius:10px;padding:0 14px;color:var(--sand);font-family:var(--mono);font-size:16px;
+    height:48px;letter-spacing:1px;
+  }
+  .phone-row input::placeholder{color:rgba(239,234,217,.35);}
+  .phone-row input:focus, .otp-boxes input:focus{outline:2px solid var(--gold);outline-offset:1px;}
+  .hint-err{color:#E8A186;font-size:13px;margin-top:8px;min-height:18px;}
+  .demo-box{
+    margin-top:20px;padding:12px 14px;border-radius:10px;
+    background:rgba(217,164,65,.1);border:1px dashed rgba(217,164,65,.4);
+    font-size:12.5px;color:rgba(239,234,217,.8);line-height:1.8;
+  }
+  .demo-box b{color:var(--gold);font-family:var(--mono);}
+  .otp-boxes{display:flex;gap:10px;justify-content:center;direction:ltr;margin:22px 0 4px;}
+  .otp-boxes input{
+    width:48px;height:56px;text-align:center;font-size:24px;font-family:var(--mono);
+    background:rgba(239,234,217,.06);border:1px solid rgba(239,234,217,.25);
+    border-radius:12px;color:var(--sand);
+  }
+  .resend{text-align:center;font-size:13px;color:rgba(239,234,217,.6);margin-top:16px;}
+  .resend button{background:none;color:var(--gold);font-weight:600;text-decoration:underline;padding:0;}
+  .back-link{margin-top:22px;text-align:center;}
+  .back-link button{background:none;color:rgba(239,234,217,.55);font-size:13.5px;padding:0;}
+
+  /* ---------- main app ---------- */
+  .topbar{
+    background:var(--night);color:var(--sand);
+    padding:14px 24px;display:flex;align-items:center;justify-content:space-between;
+    position:sticky;top:0;z-index:20;
+  }
+  .topbar .brand-name{font-size:21px;}
+  .topbar-right{display:flex;align-items:center;gap:14px;}
+  .who{font-size:13px;color:rgba(239,234,217,.75);text-align:left;}
+  .who b{color:var(--sand);font-weight:600;display:block;font-size:14px;}
+  .logout-btn{color:rgba(239,234,217,.6);background:none;font-size:13px;}
+  .logout-btn:hover{color:var(--sand);}
+
+  .tabs{
+    display:flex;gap:6px;background:var(--paper);border-bottom:1px solid var(--line);
+    padding:0 24px;overflow-x:auto;
+  }
+  .tab{
+    padding:14px 16px;font-size:14.5px;font-weight:600;color:#8a8270;
+    border-bottom:2.5px solid transparent;white-space:nowrap;background:none;
+  }
+  .tab.active{color:var(--olive-dark);border-color:var(--gold);}
+
+  .content{max-width:1080px;margin:0 auto;padding:28px 24px 60px;}
+  .content h2{font-size:26px;color:var(--ink);margin-bottom:4px;}
+  .content-sub{color:#6b6353;font-size:14px;margin-bottom:22px;}
+
+  .filters{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap;}
+  .filters select, .filters input{
+    padding:10px 14px;border-radius:10px;border:1px solid var(--line);
+    background:var(--paper);font-size:14px;font-family:inherit;color:var(--ink);
+  }
+
+  .farm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px;}
+  .farm-card{
+    padding:0;overflow:hidden;cursor:pointer;transition:box-shadow .15s ease, transform .15s ease;
+    border:1px dashed var(--line);
+  }
+  .farm-card:hover{box-shadow:0 8px 24px rgba(36,28,20,.1); transform:translateY(-2px);}
+  .farm-banner{height:120px;display:flex;align-items:center;justify-content:center;position:relative;}
+  .farm-banner svg{width:56px;height:56px;}
+  .farm-body{padding:16px 18px;}
+  .farm-body h3{font-size:19px;margin-bottom:2px;}
+  .farm-loc{font-size:13px;color:#7a7260;margin-bottom:10px;}
+  .farm-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+  .tag{font-size:11.5px;padding:3px 9px;border-radius:99px;background:var(--sand-2);color:var(--olive-dark);}
+  .farm-foot{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--line);}
+  .price{font-family:var(--mono);font-weight:600;color:var(--ink);}
+  .price span{color:#8a8270;font-weight:400;font-size:12px;}
+  .cap{font-size:12.5px;color:#7a7260;}
+
+  /* modal */
+  .overlay{
+    position:fixed;inset:0;background:rgba(22,36,28,.55);
+    display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;
+  }
+  .modal{
+    background:var(--paper);border-radius:20px;max-width:520px;width:100%;
+    max-height:88vh;overflow-y:auto;padding:26px 26px 24px;position:relative;
+  }
+  .modal-close{position:absolute;top:16px;left:16px;background:var(--sand-2);width:32px;height:32px;border-radius:50%;font-size:16px;color:var(--ink);}
+  .modal h2{font-size:24px;margin-bottom:2px;}
+  .form-row{margin:16px 0;}
+  .form-row label{display:block;font-size:13px;font-weight:600;color:#5a5344;margin-bottom:6px;}
+  .form-row input, .form-row select, .form-row textarea{
+    width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line);
+    font-family:inherit;font-size:14.5px;background:#fff;color:var(--ink);
+  }
+  .form-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .total-box{
+    margin-top:18px;padding:14px 16px;border-radius:12px;background:var(--sand);
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .total-box b{font-family:var(--mono);font-size:19px;}
+
+  .list{display:flex;flex-direction:column;gap:10px;}
+  .row-card{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:16px 18px;flex-wrap:wrap;
+  }
+  .row-main{flex:1;min-width:220px;}
+  .row-main h4{font-size:16px;margin-bottom:3px;}
+  .row-meta{font-size:12.5px;color:#7a7260;font-family:var(--mono);}
+  .row-actions{display:flex;gap:8px;flex-wrap:wrap;}
+
+  .empty{
+    text-align:center;padding:60px 20px;color:#8a8270;
+  }
+  .empty h3{color:#5a5344;margin-bottom:6px;font-size:19px;}
+
+  .divider-arc{margin:30px 0;opacity:.8;}
+
+  /* ---------- gallery ---------- */
+  .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;}
+  .gallery-item{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+  .gallery-thumb{height:150px;background:var(--sand-2);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .gallery-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .gallery-placeholder{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--olive-dark);}
+  .gallery-placeholder svg{width:38px;height:38px;}
+  .gallery-placeholder span{font-size:12.5px;font-weight:600;}
+  .gallery-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;}
+
+  /* ---------- star rating ---------- */
+  .stars{display:flex;gap:3px;direction:ltr;justify-content:flex-end;}
+  .star{font-size:22px;color:#d8d0ba;cursor:default;line-height:1;}
+  .star.filled{color:var(--gold);}
+  .stars .star{cursor:pointer;}
+
+  .contact-line{
+    text-align:center;margin-top:14px;font-size:13.5px;color:#6b6353;
+  }
+  .contact-line a{color:var(--olive-dark);font-weight:600;font-family:var(--mono);text-decoration:none;}
+  .contact-line a:hover{text-decoration:underline;}
+
+  @media (max-width:640px){
+    .form-grid2{grid-template-columns:1fr;}
+    .topbar{padding:12px 16px;}
+    .content{padding:22px 14px 50px;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ================= DATA ================= */
+const ICONS = {
+  pool: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 34c3 3 6 3 9 0s6-3 9 0 6 3 9 0 6-3 9 0"/><path d="M6 24c3 3 6 3 9 0s6-3 9 0 6 3 9 0 6-3 9 0"/><circle cx="24" cy="12" r="4"/></svg>`,
+  palm: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M24 44V22"/><path d="M24 22c0-8-6-12-13-12 2 7 6 10 13 12Z"/><path d="M24 22c0-8 6-12 13-12-2 7-6 10-13 12Z"/><path d="M24 20c0-7-4-11-10-13 1 6 4 10 10 13Z"/><path d="M24 20c0-7 4-11 10-13-1 6-4 10-10 13Z"/></svg>`,
+  tent: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 8 8 38h32L24 8Z"/><path d="M24 8v30"/><path d="M16 38l8-16 8 16"/></svg>`,
+  horse: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 40c0-8 2-12 2-18 0-8 6-14 14-14 5 0 8 3 8 3l4-2-1 6-4 2c1 3 1 6 1 9 0 6 2 8 2 8"/><path d="M14 40l2-8"/><path d="M28 40l2-9"/></svg>`,
+  olive: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M24 44c0-14 4-24 12-30"/><ellipse cx="20" cy="16" rx="6" ry="4" transform="rotate(-30 20 16)"/><ellipse cx="30" cy="10" rx="6" ry="4" transform="rotate(-20 30 10)"/><ellipse cx="16" cy="26" rx="5" ry="3.5" transform="rotate(-40 16 26)"/></svg>`,
+};
+
+const FARM = {
+  id:'farzan', name:'مزرعة فرزان', city:'الخرج',
+  pricing: { weekday:4000, thuSat:5000, friday:6000 },
+  tags:['مجلس','مسبح كبير','متحف'],
+  icon:'palm',
+  contactPhone:'0557325727',
+  desc:'مزرعة فرزان بالخرج، وجهة عائلية هادئة تجمع بين أجواء البر الأصيلة ومرافق مريحة للتجمعات والمناسبات.',
+  photos:[
+    {id:'p1', kind:'placeholder', label:'المسبح', icon:'pool'},
+    {id:'p2', kind:'placeholder', label:'المجلس', icon:'tent'},
+    {id:'p3', kind:'placeholder', label:'المتحف', icon:'olive'},
+  ],
+};
+
+function nightPrice(dateStr, pricing){
+  const day = new Date(dateStr).getDay(); // 0=أحد ... 4=خميس, 5=جمعة, 6=سبت
+  if(day===5) return pricing.friday;
+  if(day===4 || day===6) return pricing.thuSat;
+  return pricing.weekday;
+}
+function calcTotal(checkIn, nights, pricing){
+  let total=0, d=new Date(checkIn);
+  for(let i=0;i<nights;i++){
+    total += nightPrice(d.toISOString().slice(0,10), pricing);
+    d.setDate(d.getDate()+1);
+  }
+  return total;
+}
+
+const SEED_USERS = [
+  {phone:'966502643466', name:'إياد السيف', role:'مشرف'},
+  {phone:'966503873638', name:'سالم سيف', role:'مشرف'},
+];
+
+/* ================= STATE ================= */
+const state = {
+  screen:'login',        // login | otp | app
+  phoneDigits:'',
+  pendingPhone:'',
+  otpValue:'',
+  otpError:'',
+  phoneError:'',
+  nameError:'',
+  users: [...SEED_USERS],
+  currentUser: null,
+  activeTab:'home',      // home | mybookings | farm | requests | approvals | team
+  farm: {...FARM},
+  bookings: [],          // {id, farmId, userPhone, userName, checkIn, nights, guests, status, createdAt}
+  reviews: [],           // {id, userPhone, userName, rating, comment, createdAt}
+  reviewForm: {rating:5, comment:''},
+  bookingForm: {checkIn:'', nights:1, guests:2},
+};
+let bookingSeq = 1;
+
+function fmtDate(d){
+  return new Intl.DateTimeFormat('ar-SA-u-nu-latn',{day:'numeric',month:'short'}).format(new Date(d));
+}
+function todayISO(offset=0){
+  const d = new Date(); d.setDate(d.getDate()+offset);
+  return d.toISOString().slice(0,10);
+}
+
+/* ================= HORIZON SIGNATURE SVG ================= */
+function horizonSVG(step){
+  // step: 0 = phone entry (sun low left), 1 = otp sent (sun mid), 2 = verified (sun high, gold->bright)
+  const positions = [ {cx:70, cy:78}, {cx:170, cy:40}, {cx:270, cy:22} ];
+  const p = positions[step] || positions[0];
+  const sunColor = step===2 ? '#F2C063' : '#D9A441';
+  return `
+  <div class="horizon-wrap">
+    <svg viewBox="0 0 340 110" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0 90 Q170 60 340 90" stroke="rgba(239,234,217,.18)" stroke-width="1.5" fill="none"/>
+      <circle class="sun" cx="${p.cx}" cy="${p.cy}" r="10" fill="${sunColor}"/>
+      <g stroke="rgba(239,234,217,.5)" stroke-width="2.2" stroke-linecap="round" fill="none">
+        <path d="M40 92V70c0-6-4-9-9-9-1 5-3 7-9 9"/>
+        <path d="M40 92V70c0-6 4-9 9-9 1 5 3 7 9 9"/>
+        <path d="M300 92V72c0-5-3-8-8-8-1 4-2 6-8 8"/>
+        <path d="M300 92V72c0-5 3-8 8-8 1 4 2 6 8 8"/>
+      </g>
+      <path d="M0 92 Q170 65 340 92" stroke="#0e1712" stroke-width="3" fill="none"/>
+    </svg>
+  </div>`;
+}
+
+/* ================= RENDER: AUTH ================= */
+function renderLogin(){
+  return `
+  <div class="auth-screen">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" fill="none" stroke="#D9A441" stroke-width="2.4" stroke-linecap="round">
+        <path d="M24 44V22"/><path d="M24 22c0-8-6-12-13-12 2 7 6 10 13 12Z"/><path d="M24 22c0-8 6-12 13-12-2 7-6 10-13 12Z"/>
+      </svg>
+      <span class="brand-name">فرزان</span>
+    </div>
+    ${horizonSVG(0)}
+    <div class="auth-card">
+      <h1 class="auth-title">تسجيل الدخول</h1>
+      <p class="auth-sub">أدخل رقم جوالك السعودي وسنرسل لك رمز تحقق لتأكيد هويتك.</p>
+      <label class="field-label">رقم الجوال</label>
+      <div class="phone-row">
+        <div class="phone-prefix">+966</div>
+        <input id="phoneInput" type="tel" inputmode="numeric" maxlength="9" placeholder="5XXXXXXXX" value="${state.phoneDigits}">
+      </div>
+      <div class="hint-err">${state.phoneError}</div>
+      <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="handleSendOtp()">إرسال رمز التحقق</button>
+      <div class="demo-box">
+        رقما <b>502643466</b> و<b>503873638</b> فقط لهما صلاحية مشرف معتمِد.<br>
+        أي رقم آخر صحيح يسجّل دخول كـ"مستخدم" (يمكن ترقيته لموظف من تبويب الفريق).
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderOtp(){
+  const masked = state.pendingPhone.slice(0,3) + '••••' + state.pendingPhone.slice(-2);
+  return `
+  <div class="auth-screen">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" fill="none" stroke="#D9A441" stroke-width="2.4" stroke-linecap="round">
+        <path d="M24 44V22"/><path d="M24 22c0-8-6-12-13-12 2 7 6 10 13 12Z"/><path d="M24 22c0-8 6-12 13-12-2 7-6 10-13 12Z"/>
+      </svg>
+      <span class="brand-name">فرزان</span>
+    </div>
+    ${horizonSVG(1)}
+    <div class="auth-card">
+      <h1 class="auth-title">أدخل رمز التحقق</h1>
+      <p class="auth-sub">أرسلنا رمزًا مكونًا من 4 أرقام إلى الجوال +966 ${masked}</p>
+      <div class="otp-boxes">
+        ${[0,1,2,3].map(i=>`<input id="otp${i}" maxlength="1" inputmode="numeric" oninput="handleOtpInput(${i}, this)" onkeydown="handleOtpKeydown(${i}, event)">`).join('')}
+      </div>
+      <div class="hint-err" style="text-align:center">${state.otpError}</div>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="handleVerifyOtp()">تأكيد ودخول</button>
+      <div class="resend">لم يصلك الرمز؟ <button onclick="handleSendOtp(true)">إعادة الإرسال</button></div>
+      <div class="demo-box">هذا عرض تجريبي بدون بوابة رسائل حقيقية — رمز التحقق التجريبي هو <b>1234</b></div>
+      <div class="back-link"><button onclick="state.screen='login'; render();">‹ تعديل رقم الجوال</button></div>
+    </div>
+  </div>`;
+}
+
+function renderRegister(){
+  return `
+  <div class="auth-screen">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" fill="none" stroke="#D9A441" stroke-width="2.4" stroke-linecap="round">
+        <path d="M24 44V22"/><path d="M24 22c0-8-6-12-13-12 2 7 6 10 13 12Z"/><path d="M24 22c0-8 6-12 13-12-2 7-6 10-13 12Z"/>
+      </svg>
+      <span class="brand-name">فرزان</span>
+    </div>
+    ${horizonSVG(2)}
+    <div class="auth-card">
+      <h1 class="auth-title">أكمل التسجيل</h1>
+      <p class="auth-sub">رقمك الجديد +966 ${state.phoneDigits}. أدخل اسمك الكامل لإنشاء حسابك.</p>
+      <label class="field-label">الاسم الكامل</label>
+      <input id="nameInput" type="text" placeholder="مثال: محمد العتيبي" style="width:100%;height:48px;border-radius:10px;padding:0 14px;background:rgba(239,234,217,.06);border:1px solid rgba(239,234,217,.2);color:var(--sand);font-size:15px">
+      <div class="hint-err">${state.nameError||''}</div>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="handleRegisterSubmit()">إنشاء الحساب والدخول</button>
+    </div>
+  </div>`;
+}
+
+/* ================= AUTH LOGIC ================= */
+function handleSendOtp(isResend){
+  const val = (document.getElementById('phoneInput')?.value || state.phoneDigits || '').replace(/\D/g,'');
+  if(!isResend){
+    if(!/^5\d{8}$/.test(val)){
+      state.phoneDigits = val;
+      state.phoneError = 'أدخل رقم جوال سعودي صحيح يبدأ بـ 5 ويتكون من 9 أرقام';
+      render();
+      return;
+    }
+    state.phoneDigits = val;
+    state.pendingPhone = '966'+val;
+  }
+  state.phoneError='';
+  state.otpError='';
+  state.otpValue='';
+  state.screen='otp';
+  render();
+}
+
+function handleOtpInput(i, el){
+  el.value = el.value.replace(/\D/g,'').slice(0,1);
+  if(el.value && i<3){ document.getElementById('otp'+(i+1)).focus(); }
+}
+function handleOtpKeydown(i, ev){
+  if(ev.key==='Backspace' && !ev.target.value && i>0){ document.getElementById('otp'+(i-1)).focus(); }
+}
+
+function handleVerifyOtp(){
+  const code = [0,1,2,3].map(i=>document.getElementById('otp'+i).value).join('');
+  if(code.length<4){ state.otpError='الرجاء إدخال الرمز كاملًا'; render(); return; }
+  if(code !== '1234'){ state.otpError='رمز التحقق غير صحيح، حاول مرة أخرى'; render(); return; }
+
+  const user = state.users.find(u=>u.phone===state.pendingPhone);
+  if(!user){
+    state.nameError='';
+    state.screen='register';
+    render();
+    return;
+  }
+  loginAs(user);
+}
+
+function loginAs(user){
+  state.currentUser = user;
+  state.screen='app';
+  state.activeTab = user.role==='مستخدم' ? 'home' : (user.role==='موظف' ? 'farm' : 'approvals');
+  render();
+}
+
+function handleRegisterSubmit(){
+  const name = document.getElementById('nameInput').value.trim();
+  if(!name){ state.nameError='الرجاء إدخال الاسم الكامل'; render(); return; }
+  const user = {phone: state.pendingPhone, name, role:'مستخدم'};
+  state.users.push(user);
+  loginAs(user);
+}
+
+function logout(){
+  state.currentUser=null; state.screen='login';
+  state.phoneDigits=''; state.pendingPhone=''; state.phoneError=''; state.otpError='';
+  render();
+}
+
+/* ================= MAIN APP RENDER ================= */
+function tabsForRole(role){
+  if(role==='مستخدم') return [['home','المزرعة'],['gallery','الصور'],['reviews','الآراء'],['mybookings','حجوزاتي']];
+  if(role==='موظف') return [['farm','بيانات المزرعة'],['gallery','الصور'],['reviews','الآراء'],['requests','طلبات الحجز']];
+  return [['approvals','الموافقات'],['farm','بيانات المزرعة'],['gallery','الصور'],['reviews','الآراء'],['requests','طلبات الحجز'],['team','الفريق']];
+}
+
+function renderTopbar(){
+  const u = state.currentUser;
+  return `
+  <div class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" width="26" height="26" viewBox="0 0 48 48" fill="none" stroke="#D9A441" stroke-width="2.6" stroke-linecap="round">
+        <path d="M24 44V22"/><path d="M24 22c0-8-6-12-13-12 2 7 6 10 13 12Z"/><path d="M24 22c0-8 6-12 13-12-2 7-6 10-13 12Z"/>
+      </svg>
+      <span class="brand-name">فرزان</span>
+    </div>
+    <div class="topbar-right">
+      <div class="who"><b>${u.name}</b><span class="pill role-${u.role}" style="margin-top:3px">${u.role}</span></div>
+      <button class="logout-btn" onclick="logout()">خروج</button>
+    </div>
+  </div>`;
+}
+
+function renderTabs(){
+  const tabs = tabsForRole(state.currentUser.role);
+  return `<div class="tabs">${tabs.map(([key,label])=>
+    `<button class="tab ${state.activeTab===key?'active':''}" onclick="switchTab('${key}')">${label}</button>`
+  ).join('')}</div>`;
+}
+function switchTab(key){ state.activeTab=key; render(); }
+
+/* ---- Home: farm profile + booking form (مستخدم) ---- */
+function renderHome(){
+  const f = state.farm;
+  if(!state.bookingForm.checkIn) state.bookingForm = {checkIn: todayISO(1), nights:1, guests:2};
+  const bf = state.bookingForm;
+  const total = calcTotal(bf.checkIn, Number(bf.nights)||1, f.pricing);
+  return `
+  <div class="card" style="overflow:hidden;margin-bottom:22px">
+    <div class="farm-banner" style="height:150px;background:linear-gradient(135deg, var(--olive), var(--olive-dark)); color:#EFEAD9">${ICONS[f.icon]}</div>
+    <div class="farm-body" style="padding:22px 24px">
+      <h2 style="margin-bottom:2px">${f.name}</h2>
+      <div class="farm-loc">📍 ${f.city} &nbsp;·&nbsp; بدون حد أقصى لعدد الضيوف</div>
+      <p style="font-size:14.5px;color:#5a5344;line-height:1.8;margin:14px 0">${f.desc}</p>
+      <div class="farm-tags">${f.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:22px 24px;max-width:460px">
+    <h3 style="font-size:19px;margin-bottom:4px">احجز مزرعة فرزان</h3>
+    <p style="font-size:12.5px;color:#7a7260;margin:0 0 16px;line-height:1.8">
+      ${f.pricing.weekday} ر.س وسط الأسبوع · ${f.pricing.thuSat} ر.س الخميس والسبت · ${f.pricing.friday} ر.س الجمعة
+    </p>
+    <div class="form-row"><label>تاريخ الوصول</label>
+      <input type="date" value="${bf.checkIn}" min="${todayISO()}" onchange="state.bookingForm.checkIn=this.value; render()">
+    </div>
+    <div class="form-grid2">
+      <div class="form-row"><label>عدد الليالي</label>
+        <input type="number" min="1" max="14" value="${bf.nights}" onchange="state.bookingForm.nights=this.value; render()">
+      </div>
+      <div class="form-row"><label>عدد الضيوف</label>
+        <input type="number" min="1" value="${bf.guests}" onchange="state.bookingForm.guests=this.value; render()">
+      </div>
+    </div>
+    <div class="total-box">
+      <span>الإجمالي (${bf.nights} ليلة)</span>
+      <b>${total} ر.س</b>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="submitBooking()">إرسال طلب الحجز</button>
+    <div class="contact-line">للاستفسار والدفع: <a href="tel:${f.contactPhone}">${f.contactPhone}</a></div>
+  </div>`;
+}
+
+function submitBooking(){
+  const f = state.farm;
+  const bf = state.bookingForm;
+  const u = state.currentUser;
+  const nights = Number(bf.nights)||1;
+  state.bookings.unshift({
+    id:'b'+(bookingSeq++), farmId: f.id, farmName:f.name,
+    userPhone:u.phone, userName:u.name,
+    checkIn:bf.checkIn, nights, guests:Number(bf.guests)||1,
+    total: calcTotal(bf.checkIn, nights, f.pricing),
+    status:'pending', createdAt: Date.now(),
+  });
+  state.activeTab='mybookings';
+  render();
+}
+
+/* ---- My bookings (مستخدم) ---- */
+const STATUS_LABEL = {pending:'قيد المراجعة', confirmed:'مؤكد', rejected:'مرفوض'};
+function renderMyBookings(){
+  const mine = state.bookings.filter(b=>b.userPhone===state.currentUser.phone);
+  return `
+  <h2>حجوزاتي</h2>
+  <p class="content-sub">تابع حالة طلبات الحجز التي أرسلتها</p>
+  ${mine.length? `<div class="list">${mine.map(b=>`
+    <div class="card row-card">
+      <div class="row-main">
+        <h4>${b.farmName}</h4>
+        <div class="row-meta">${fmtDate(b.checkIn)} · ${b.nights} ليلة · ${b.guests} ضيف · ${b.total} ر.س</div>
+      </div>
+      <span class="badge ${b.status}">${STATUS_LABEL[b.status]}</span>
+    </div>
+  `).join('')}</div>` : `<div class="empty"><h3>لا توجد حجوزات بعد</h3>أرسل أول طلب حجز لمزرعة فرزان من صفحة المزرعة</div>`}
+  ${mine.length? `<div class="contact-line">للاستفسار والدفع: <a href="tel:${state.farm.contactPhone}">${state.farm.contactPhone}</a></div>` : ''}`;
+}
+
+/* ---- Gallery: view/upload/download photos ---- */
+function renderGallery(){
+  const canManage = state.currentUser.role==='موظف' || state.currentUser.role==='مشرف';
+  const photos = state.farm.photos;
+  return `
+  <h2>صور مزرعة فرزان</h2>
+  <p class="content-sub">${canManage? 'ارفع صورًا جديدة أو احذف صورًا قديمة من المعرض' : 'تصفح صور المزرعة ونزّل ما يعجبك منها'}</p>
+  ${canManage? `
+    <input type="file" id="photoUploadInput" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(this)">
+    <button class="btn btn-primary" style="margin-bottom:18px" onclick="document.getElementById('photoUploadInput').click()">+ رفع صور</button>
+  ` : ''}
+  <div class="gallery-grid">
+    ${photos.map((p,i)=>`
+      <div class="gallery-item">
+        <div class="gallery-thumb">
+          ${p.kind==='image'
+            ? `<img src="${p.src}" alt="صورة مزرعة فرزان">`
+            : `<div class="gallery-placeholder">${ICONS[p.icon]}<span>${p.label}</span></div>`}
+        </div>
+        <div class="gallery-actions">
+          ${p.kind==='image'? `<a class="btn btn-ghost btn-sm" href="${p.src}" download="farzan-${i+1}.png">تنزيل</a>` : ''}
+          ${canManage? `<button class="btn btn-reject btn-sm" onclick="deletePhoto('${p.id}')">حذف</button>` : ''}
+        </div>
+      </div>
+    `).join('') || `<div class="empty"><h3>لا توجد صور بعد</h3></div>`}
+  </div>`;
+}
+function handlePhotoUpload(input){
+  const files = Array.from(input.files||[]);
+  if(!files.length) return;
+  Promise.all(files.map(file=> new Promise(res=>{
+    const reader = new FileReader();
+    reader.onload = ()=>res(reader.result);
+    reader.readAsDataURL(file);
+  }))).then(dataUrls=>{
+    dataUrls.forEach(src=> state.farm.photos.push({id:'ph'+Date.now()+Math.random().toString(36).slice(2,6), kind:'image', src}));
+    input.value='';
+    render();
+  });
+}
+function deletePhoto(id){
+  state.farm.photos = state.farm.photos.filter(p=>p.id!==id);
+  render();
+}
+
+/* ---- Reviews ---- */
+function starRow(rating, interactive){
+  return `<div class="stars">${[1,2,3,4,5].map(n=>
+    interactive
+      ? `<span class="star ${n<=rating?'filled':''}" onclick="state.reviewForm.rating=${n}; render()">★</span>`
+      : `<span class="star ${n<=rating?'filled':''}">★</span>`
+  ).join('')}</div>`;
+}
+function renderReviews(){
+  const isUser = state.currentUser.role==='مستخدم';
+  const canDelete = state.currentUser.role==='مشرف';
+  const rf = state.reviewForm;
+  return `
+  <h2>آراء الزوار</h2>
+  <p class="content-sub">${isUser? 'شاركنا رأيك في تجربتك بمزرعة فرزان' : 'اطّلع على آراء الزوار حول المزرعة'}</p>
+  ${isUser? `
+  <div class="card" style="padding:20px 22px;max-width:460px;margin-bottom:22px">
+    <label class="field-label" style="color:#5a5344;margin-bottom:8px">تقييمك</label>
+    ${starRow(rf.rating, true)}
+    <div class="form-row" style="margin-top:14px"><label>تعليقك</label>
+      <textarea id="reviewComment" rows="3" placeholder="كيف كانت تجربتك؟" oninput="state.reviewForm.comment=this.value">${rf.comment}</textarea>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:6px" onclick="submitReview()">نشر الرأي</button>
+  </div>` : ''}
+  <div class="list">
+    ${state.reviews.length? state.reviews.map(r=>`
+      <div class="card row-card" style="align-items:flex-start">
+        <div class="row-main">
+          <h4>${r.userName}</h4>
+          ${starRow(r.rating,false)}
+          <p style="font-size:14px;color:#5a5344;margin:8px 0 0;line-height:1.7">${r.comment}</p>
+        </div>
+        ${canDelete? `<button class="btn btn-reject btn-sm" onclick="deleteReview('${r.id}')">حذف</button>` : ''}
+      </div>
+    `).join('') : `<div class="empty"><h3>لا توجد آراء بعد</h3></div>`}
+  </div>`;
+}
+function submitReview(){
+  const comment = (document.getElementById('reviewComment').value||'').trim();
+  if(!comment){ return; }
+  const u = state.currentUser;
+  state.reviews.unshift({
+    id:'r'+Date.now(), userPhone:u.phone, userName:u.name,
+    rating: state.reviewForm.rating, comment, createdAt: Date.now(),
+  });
+  state.reviewForm = {rating:5, comment:''};
+  render();
+}
+function deleteReview(id){
+  state.reviews = state.reviews.filter(r=>r.id!==id);
+  render();
+}
+
+/* ---- Employee/Admin: edit the single farm ---- */
+function renderFarmSettings(){
+  const f = state.farm;
+  return `
+  <h2>بيانات مزرعة فرزان</h2>
+  <p class="content-sub">تعديل المعلومات المعروضة للمستخدمين عند الحجز</p>
+  <div class="card" style="padding:22px 24px;max-width:520px">
+    <div class="form-row"><label>اسم المزرعة</label><input id="ef_name" value="${f.name}"></div>
+    <div class="form-grid2">
+      <div class="form-row"><label>المدينة</label><input id="ef_city" value="${f.city}"></div>
+      <div class="form-row"><label>الأيقونة</label>
+        <select id="ef_icon">
+          ${Object.keys(ICONS).map(k=>`<option value="${k}" ${k===f.icon?'selected':''}>${k}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <label style="display:block;font-size:13px;font-weight:600;color:#5a5344;margin:18px 0 8px">أسعار الليلة حسب اليوم (ر.س)</label>
+    <div class="form-grid2">
+      <div class="form-row"><label>وسط الأسبوع (أحد–أربعاء)</label><input id="ef_price_weekday" type="number" value="${f.pricing.weekday}"></div>
+      <div class="form-row"><label>الخميس والسبت</label><input id="ef_price_thusat" type="number" value="${f.pricing.thuSat}"></div>
+    </div>
+    <div class="form-row" style="max-width:calc(50% - 6px)"><label>الجمعة</label><input id="ef_price_friday" type="number" value="${f.pricing.friday}"></div>
+    <div class="form-row"><label>المرافق (افصل بينها بفاصلة)</label><input id="ef_tags" value="${f.tags.join('، ')}"></div>
+    <div class="form-row"><label>رقم التواصل للاستفسار والدفع</label><input id="ef_contact" value="${f.contactPhone}"></div>
+    <div class="form-row"><label>الوصف</label><textarea id="ef_desc" rows="3">${f.desc}</textarea></div>
+    <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="saveFarmSettings()">حفظ التعديلات</button>
+    ${state._farmSaved? `<div style="margin-top:10px;font-size:13px;color:var(--olive-dark)">✓ تم حفظ التعديلات</div>` : ''}
+  </div>`;
+}
+function saveFarmSettings(){
+  const f = state.farm;
+  f.name = document.getElementById('ef_name').value.trim() || 'مزرعة فرزان';
+  f.city = document.getElementById('ef_city').value.trim();
+  f.icon = document.getElementById('ef_icon').value;
+  f.pricing = {
+    weekday: Number(document.getElementById('ef_price_weekday').value)||0,
+    thuSat: Number(document.getElementById('ef_price_thusat').value)||0,
+    friday: Number(document.getElementById('ef_price_friday').value)||0,
+  };
+  f.tags = document.getElementById('ef_tags').value.split(/[،,]/).map(s=>s.trim()).filter(Boolean);
+  f.contactPhone = document.getElementById('ef_contact').value.trim() || f.contactPhone;
+  f.desc = document.getElementById('ef_desc').value.trim();
+  state._farmSaved = true;
+  render();
+}
+
+/* ---- Requests (موظف يعدّل، مشرف يوافق أيضًا) ---- */
+function renderRequests(){
+  const canApprove = state.currentUser.role==='مشرف';
+  return `
+  <h2>طلبات الحجز</h2>
+  <p class="content-sub">${canApprove? 'يمكنك تعديل الطلبات أو الموافقة/الرفض من تبويب الموافقات' : 'يمكنك تعديل تفاصيل الطلبات؛ الموافقة والرفض من صلاحية المشرف المعتمِد'}</p>
+  ${state.bookings.length? `<div class="list">${state.bookings.map(b=>`
+    <div class="card row-card">
+      <div class="row-main">
+        <h4>${b.farmName} — ${b.userName}</h4>
+        <div class="row-meta">${fmtDate(b.checkIn)} · ${b.nights} ليلة · ${b.guests} ضيف · ${b.total} ر.س</div>
+      </div>
+      <span class="badge ${b.status}">${STATUS_LABEL[b.status]}</span>
+      <div class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openBookingEditor('${b.id}')">تعديل</button>
+      </div>
+    </div>
+  `).join('')}</div>` : `<div class="empty"><h3>لا توجد طلبات حجز حتى الآن</h3></div>`}`;
+}
+function openBookingEditor(id){ state._editBookingId = id; render(); }
+function renderBookingEditorModal(){
+  const id = state._editBookingId;
+  if(!id) return '';
+  const b = state.bookings.find(x=>x.id===id);
+  if(!b) return '';
+  return `
+  <div class="overlay" onclick="if(event.target===this){state._editBookingId=null; render();}">
+    <div class="modal">
+      <button class="modal-close" onclick="state._editBookingId=null; render();">✕</button>
+      <h2>تعديل الحجز</h2>
+      <div class="content-sub" style="margin-bottom:16px">${b.farmName} — ${b.userName}</div>
+      <div class="form-row"><label>تاريخ الوصول</label><input id="bk_checkin" type="date" value="${b.checkIn}"></div>
+      <div class="form-grid2">
+        <div class="form-row"><label>عدد الليالي</label><input id="bk_nights" type="number" min="1" value="${b.nights}"></div>
+        <div class="form-row"><label>عدد الضيوف</label><input id="bk_guests" type="number" min="1" value="${b.guests}"></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="saveBookingEdit('${b.id}')">حفظ التعديلات</button>
+    </div>
+  </div>`;
+}
+function saveBookingEdit(id){
+  const b = state.bookings.find(x=>x.id===id);
+  const f = state.farm;
+  b.checkIn = document.getElementById('bk_checkin').value;
+  b.nights = Number(document.getElementById('bk_nights').value)||1;
+  b.guests = Number(document.getElementById('bk_guests').value)||1;
+  b.total = calcTotal(b.checkIn, b.nights, f.pricing);
+  state._editBookingId = null;
+  render();
+}
+
+/* ---- Approvals (مشرف فقط) ---- */
+function renderApprovals(){
+  const pending = state.bookings.filter(b=>b.status==='pending');
+  const done = state.bookings.filter(b=>b.status!=='pending');
+  return `
+  <h2>الموافقات</h2>
+  <p class="content-sub">راجع طلبات الحجز الواردة ووافق عليها أو ارفضها</p>
+  ${pending.length? `<div class="list">${pending.map(b=>`
+    <div class="card row-card">
+      <div class="row-main">
+        <h4>${b.farmName} — ${b.userName}</h4>
+        <div class="row-meta">${fmtDate(b.checkIn)} · ${b.nights} ليلة · ${b.guests} ضيف · ${b.total} ر.س</div>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-approve btn-sm" onclick="setBookingStatus('${b.id}','confirmed')">موافقة</button>
+        <button class="btn btn-reject btn-sm" onclick="setBookingStatus('${b.id}','rejected')">رفض</button>
+      </div>
+    </div>
+  `).join('')}</div>` : `<div class="empty" style="padding:30px 20px 40px"><h3>لا توجد طلبات بانتظار المراجعة</h3></div>`}
+
+  ${done.length? `<h3 style="margin:28px 0 12px;font-size:17px;color:#5a5344">طلبات تمت مراجعتها</h3>
+  <div class="list">${done.map(b=>`
+    <div class="card row-card">
+      <div class="row-main"><h4>${b.farmName} — ${b.userName}</h4>
+        <div class="row-meta">${fmtDate(b.checkIn)} · ${b.nights} ليلة</div>
+      </div>
+      <span class="badge ${b.status}">${STATUS_LABEL[b.status]}</span>
+    </div>
+  `).join('')}</div>` : ''}`;
+}
+function setBookingStatus(id, status){
+  const b = state.bookings.find(x=>x.id===id);
+  b.status = status;
+  render();
+}
+
+/* ---- Team (مشرف فقط) ---- */
+function renderTeam(){
+  const q = (state._teamSearch||'').trim();
+  const list = state.users.filter(u=> !q || u.name.includes(q));
+  return `
+  <h2>الفريق والصلاحيات</h2>
+  <p class="content-sub">إدارة رتب المستخدمين المسجلين في التطبيق</p>
+  <div class="filters">
+    <input id="teamSearchInput" type="text" placeholder="🔍 ابحث بالاسم" value="${q}" style="min-width:220px" oninput="state._teamSearch=this.value; render()">
+  </div>
+  <div class="list">
+    ${list.map(u=>`
+      <div class="card row-card">
+        <div class="row-main">
+          <h4>${u.name}</h4>
+          <div class="row-meta">+${u.phone}</div>
+        </div>
+        <span class="pill role-${u.role}">${u.role}</span>
+        <div class="row-actions">
+          <select onchange="changeRole('${u.phone}', this.value)" style="padding:8px 10px;border-radius:8px;border:1px solid var(--line);font-size:13px;font-family:inherit">
+            ${['مستخدم','موظف','مشرف'].map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    `).join('') || `<div class="empty"><h3>لا توجد نتائج</h3>جرّب اسمًا آخر</div>`}
+  </div>`;
+}
+function changeRole(phone, role){
+  const u = state.users.find(x=>x.phone===phone);
+  u.role = role;
+  if(state.currentUser.phone===phone) state.currentUser.role = role;
+  render();
+}
+
+/* ================= ROOT RENDER ================= */
+function renderAppScreen(){
+  let body='';
+  if(state.activeTab==='home') body = renderHome();
+  else if(state.activeTab==='mybookings') body = renderMyBookings();
+  else if(state.activeTab==='farm') body = renderFarmSettings();
+  else if(state.activeTab==='gallery') body = renderGallery();
+  else if(state.activeTab==='reviews') body = renderReviews();
+  else if(state.activeTab==='requests') body = renderRequests();
+  else if(state.activeTab==='approvals') body = renderApprovals();
+  else if(state.activeTab==='team') body = renderTeam();
+
+  return `
+    ${renderTopbar()}
+    ${renderTabs()}
+    <div class="content">${body}</div>
+    ${state._editBookingId? renderBookingEditorModal() : ''}
+  `;
+}
+
+function render(){
+  const app = document.getElementById('app');
+  const active = document.activeElement;
+  const activeId = active && active.id;
+  const selStart = active && typeof active.selectionStart==='number' ? active.selectionStart : null;
+  const selEnd = active && typeof active.selectionEnd==='number' ? active.selectionEnd : null;
+
+  if(state.screen==='login') app.innerHTML = renderLogin();
+  else if(state.screen==='otp') app.innerHTML = renderOtp();
+  else if(state.screen==='register') app.innerHTML = renderRegister();
+  else app.innerHTML = renderAppScreen();
+
+  if(activeId){
+    const el = document.getElementById(activeId);
+    if(el){ el.focus(); if(selStart!=null) { try{ el.setSelectionRange(selStart, selEnd); }catch(e){} } }
+  }
+
+  // focus first otp box automatically
+  if(state.screen==='otp'){ setTimeout(()=>document.getElementById('otp0')?.focus(), 30); }
+  if(state.screen==='register'){ setTimeout(()=>{
+    const el = document.getElementById('nameInput');
+    if(el){ el.focus(); el.addEventListener('keydown', e=>{ if(e.key==='Enter') handleRegisterSubmit(); }); }
+  }, 30); }
+  if(state.screen==='login'){ setTimeout(()=>{
+    const el = document.getElementById('phoneInput');
+    if(el) el.addEventListener('keydown', e=>{ if(e.key==='Enter') handleSendOtp(); });
+  }, 30); }
+}
+
+render();
+</script>
+</body>
+</html>
